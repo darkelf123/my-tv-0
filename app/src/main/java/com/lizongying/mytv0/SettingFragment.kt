@@ -147,6 +147,12 @@ class SettingFragment : Fragment() {
             mainActivity.settingActive()
         }
 
+        binding.scanLan.setOnClickListener {
+            // 手动扫局域网（家里 N1 盒子上的直播源），扫到会自动填入视频源
+            mainActivity.scanLanForSource(manual = true)
+            mainActivity.settingActive()
+        }
+
         binding.appreciate.setOnClickListener {
             val imageModalFragment = ModalFragment()
 
@@ -198,6 +204,7 @@ class SettingFragment : Fragment() {
             binding.remoteSettings,
             binding.confirmConfig,
             binding.clear,
+            binding.scanLan,
             binding.checkVersion,
             binding.exit,
             binding.appreciate,

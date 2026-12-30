@@ -51,4 +51,8 @@
     <string name="no_video_source">暫無視頻源</string>
     <string name="soft_decode">軟解</string>
     <string name="epg_is_empty">節目單為空</string>
+    <string name="scan_lan">掃描局域網</string>
+    <string name="lan_scan_start">正在掃描局域網直播源…</string>
+    <string name="lan_scan_found">已發現局域網直播源：%1$s</string>
+    <string name="lan_scan_none">未發現局域網直播源，請確認盒子已開機並聯網</string>
 </resources>

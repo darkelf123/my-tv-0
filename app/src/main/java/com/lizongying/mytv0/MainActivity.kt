@@ -109,20 +109,9 @@ class MainActivity : AppCompatActivity() {
         viewModel.init(this)
 
         // 没有任何视频源 → 后台扫一遍局域网，找家里 IPTV 盒子（N1）上的直播源地址并自动填入
+        // 自带默认源已移除，所以新装的 App 第一次启动就会走到这里
         if (viewModel.sources.size() == 0) {
-            Thread {
-                val url = LanScan.discover()
-                if (url != null) {
-                    Log.i(TAG, "lan scan found $url")
-                    runOnUiThread {
-                        SP.configAutoLoad = true // 之后每次启动自动从盒子刷新
-                        "已自动发现局域网直播源: $url".showToast()
-                        viewModel.importFromUri(Uri.parse(url))
-                    }
-                } else {
-                    Log.i(TAG, "lan scan found nothing")
-                }
-            }.start()
+            scanLanForSource()
         }
 
         if (savedInstanceState == null) {
@@ -132,6 +121,51 @@ class MainActivity : AppCompatActivity() {
                 .add(R.id.main_browse_fragment, channelFragment)
                 .commitNowAllowingStateLoss()
         }
+    }
+
+    private var lanScanning = false
+
+    /**
+     * 扫本机局域网找直播源（家里的 N1 盒子：8091 relay / 8090 静态清单），命中就自动填进视频源。
+     * 启动时（没有任何视频源）自动调用；设置页里"扫描局域网"按钮也会调用（manual = true）。
+     *
+     * @param manual true = 手动触发，即使已有视频源也扫；false = 启动自动触发，已有源就跳过
+     */
+    fun scanLanForSource(manual: Boolean = false) {
+        if (!manual && viewModel.sources.size() > 0) return
+        if (lanScanning) return
+        lanScanning = true
+        R.string.lan_scan_start.showToast()
+
+        Thread {
+            var url: String? = null
+            for (i in 1..LAN_SCAN_ATTEMPTS) {
+                url = LanScan.discover()
+                if (url != null) break
+                Log.i(TAG, "lan scan attempt $i found nothing")
+                if (i < LAN_SCAN_ATTEMPTS) {
+                    try {
+                        Thread.sleep(LAN_SCAN_INTERVAL_MS)
+                    } catch (e: InterruptedException) {
+                        break
+                    }
+                }
+            }
+            lanScanning = false
+            val found = url
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (found != null) {
+                    Log.i(TAG, "lan scan found $found")
+                    SP.configAutoLoad = true // 之后每次启动自动从盒子刷新清单
+                    getString(R.string.lan_scan_found, found).showToast()
+                    viewModel.importFromUri(Uri.parse(found))
+                } else {
+                    Log.i(TAG, "lan scan found nothing")
+                    R.string.lan_scan_none.showToast()
+                }
+            }
+        }.start()
     }
 
     fun updateMenuSize() {
@@ -884,5 +918,9 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+
+        // 启动时自动扫描的重试：盒子/TV 开机后 Wi-Fi 可能要几秒才拿到地址
+        const val LAN_SCAN_ATTEMPTS = 5
+        const val LAN_SCAN_INTERVAL_MS = 4000L
     }
 }

@@ -4,10 +4,6 @@ package com.lizongying.mytv0
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
-import com.lizongying.mytv0.data.Global.gson
-import com.lizongying.mytv0.data.Global.typeSourceList
-import com.lizongying.mytv0.data.Source
-import io.github.lizongying.Gua
 
 object SP {
     private const val TAG = "SP"
@@ -93,19 +89,8 @@ object SP {
             Context.MODE_PRIVATE
         )
 
-        context.resources.openRawResource(R.raw.sources).bufferedReader()
-            .use {
-                val str = it.readText()
-                if (str.isNotEmpty()) {
-                    DEFAULT_SOURCES = gson.toJson(
-                        Gua().decode(str).trim().split("\n").map { i ->
-                            Source(
-                                uri = i
-                            )
-                        }, typeSourceList
-                    ) ?: ""
-                }
-            }
+        // 本 fork 已移除内置默认视频源（res/raw/sources.txt 已删除）：
+        // DEFAULT_SOURCES 恒为空 → 首次启动即触发局域网扫描自动发现（见 MainActivity.scanLanForSource）
 
         Log.i(TAG, "group position $positionGroup")
         Log.i(TAG, "list position $position")

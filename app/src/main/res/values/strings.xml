@@ -53,4 +53,8 @@
     <string name="no_video_source">No Video Source</string>
     <string name="soft_decode">Soft Decode</string>
     <string name="epg_is_empty">EPG is empty</string>
+    <string name="scan_lan">Scan LAN</string>
+    <string name="lan_scan_start">Scanning LAN for video source…</string>
+    <string name="lan_scan_found">Found LAN video source: %1$s</string>
+    <string name="lan_scan_none">No LAN video source found</string>
 </resources>
