@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -106,6 +107,23 @@ class MainActivity : AppCompatActivity() {
 
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         viewModel.init(this)
+
+        // 没有任何视频源 → 后台扫一遍局域网，找家里 IPTV 盒子（N1）上的直播源地址并自动填入
+        if (viewModel.sources.size() == 0) {
+            Thread {
+                val url = LanScan.discover()
+                if (url != null) {
+                    Log.i(TAG, "lan scan found $url")
+                    runOnUiThread {
+                        SP.configAutoLoad = true // 之后每次启动自动从盒子刷新
+                        "已自动发现局域网直播源: $url".showToast()
+                        viewModel.importFromUri(Uri.parse(url))
+                    }
+                } else {
+                    Log.i(TAG, "lan scan found nothing")
+                }
+            }.start()
+        }
 
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
