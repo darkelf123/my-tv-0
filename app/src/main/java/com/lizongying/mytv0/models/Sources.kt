@@ -78,6 +78,20 @@ class Sources {
         }
     }
 
+    /** 按 uri 删源（盒子换 IP 后清掉失效的旧自动源） */
+    fun removeByUri(uri: String): Boolean {
+        val index = sourcesValue.indexOfFirst { it.uri == uri }
+        if (index == -1) return false
+
+        _sources.value = sourcesValue.toMutableList().apply {
+            removeAt(index)
+        }
+        SP.sources = gson.toJson(sourcesValue, typeSourceList) ?: ""
+        _removed.value = Pair(index, version)
+        version++
+        return true
+    }
+
     fun removeSource(id: String): Boolean {
         if (sourcesValue.isEmpty()) {
             Log.i(TAG, "sources is empty")

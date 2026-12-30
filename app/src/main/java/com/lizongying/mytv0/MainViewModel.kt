@@ -54,6 +54,10 @@ class MainViewModel : ViewModel() {
 
     val sources = Sources()
 
+    // 刷新"已保存的自动源"失败时的回调：MainActivity 挂上 → 自动重新扫局域网
+    // 兜底场景：N1 被断电/重启后 DHCP 换了 IP，或者盒子暂时没开机
+    var onImportFailed: (() -> Unit)? = null
+
     private val _channelsOk = MutableLiveData<Boolean>()
     val channelsOk: LiveData<Boolean>
         get() = _channelsOk
@@ -310,6 +314,10 @@ class MainViewModel : ViewModel() {
 
         if (err != 0) {
             err.showToast()
+            // 只有"刷新已保存自动源（configAutoLoad）"失败才兜底；设置页里手填错地址不触发
+            if (SP.configAutoLoad && !SP.configUrl.isNullOrEmpty() && url == SP.configUrl) {
+                onImportFailed?.invoke()
+            }
         }
     }
 

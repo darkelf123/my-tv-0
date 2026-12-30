@@ -114,6 +114,9 @@ class MainActivity : AppCompatActivity() {
             scanLanForSource()
         }
 
+        // 兜底：按已保存地址刷新频道失败时（N1 断电/重启后 DHCP 换了 IP，或盒子还没开机）→ 自动重新扫一遍
+        viewModel.onImportFailed = { rescueLanScan() }
+
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
                 .add(R.id.main_browse_fragment, playerFragment)
@@ -124,6 +127,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var lanScanning = false
+
+    // 每次启动只兜底扫一次，避免"刷新失败→扫→再失败"的循环
+    private var rescueScanUsed = false
 
     /**
      * 扫本机局域网找直播源（家里的 N1 盒子：8091 relay / 8090 静态清单），命中就自动填进视频源。
@@ -157,6 +163,11 @@ class MainActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (found != null) {
                     Log.i(TAG, "lan scan found $found")
+                    // 盒子换过 IP：把失效的旧自动源条目删掉，免得源列表越堆越多（只在旧地址也是扫描来的才删）
+                    val prev = SP.configUrl
+                    if (!prev.isNullOrEmpty() && prev != found && isAutoLanSource(prev)) {
+                        viewModel.sources.removeByUri(prev)
+                    }
                     SP.configAutoLoad = true // 之后每次启动自动从盒子刷新清单
                     getString(R.string.lan_scan_found, found).showToast()
                     viewModel.importFromUri(Uri.parse(found))
@@ -166,6 +177,21 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    /** 扫描产生的局域网源（8091 relay / 8090 静态清单）——用来区分手工填的其他源 */
+    private fun isAutoLanSource(u: String): Boolean =
+        u.contains(":8091") || u.contains(":8090")
+
+    /**
+     * 兜底重扫：启动后刷新已保存的地址失败时调用（N1 重启/停电后 IP 变了，或盒子还没开机）。
+     * 每次启动最多一次；扫到就自动换成新地址，扫不到会提示，用户之后还能在设置页手动再扫。
+     */
+    private fun rescueLanScan() {
+        if (rescueScanUsed) return
+        rescueScanUsed = true
+        Log.w(TAG, "refresh saved source failed -> rescue lan scan")
+        scanLanForSource(manual = true)
     }
 
     fun updateMenuSize() {
